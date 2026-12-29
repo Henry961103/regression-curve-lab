@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>回歸曲線實驗室</title><style>
+:root{--ink:#172232;--muted:#68758a;--blue:#2671ca;--purple:#7255c6;--orange:#e28b25;--line:#dfe5ee;--paper:#f4f7fb}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,"PingFang TC",sans-serif;line-height:1.5}header{background:#152a43;color:white;padding:28px max(5vw,18px);display:flex;align-items:end;justify-content:space-between;gap:20px}header h1{font-size:clamp(23px,3vw,34px);letter-spacing:.06em;margin:3px 0}header p{color:#a8c4de;margin:0;font-size:13px}.tag{font-size:11px;letter-spacing:.12em;color:#8cc4f7}main{max-width:1440px;margin:auto;padding:22px;display:grid;grid-template-columns:310px minmax(0,1fr);gap:20px}.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 3px 12px #18334b08}.panel h2{font-size:16px;margin:0 0 13px}.num{display:inline-block;font-size:12px;font-weight:700;color:var(--blue);margin-right:8px}label{display:block;font-size:13px;margin:12px 0 4px;font-weight:600}select,input[type=number],textarea{width:100%;border:1px solid #ccd5e2;border-radius:8px;padding:8px;background:white;color:var(--ink);font:inherit;font-size:13px}textarea{height:195px;resize:vertical;font:12px/1.6 ui-monospace,SFMono-Regular,monospace}input[type=range]{width:100%;accent-color:var(--purple)}input[type=checkbox]{accent-color:var(--blue)}button{border:none;border-radius:8px;background:#e6effb;color:#215a9d;font-size:13px;font-weight:700;padding:10px 13px;cursor:pointer}button.primary{background:#235ea8;color:white;width:100%;font-size:15px;margin-top:14px}button:disabled{opacity:.55;cursor:wait}.tiny{font-size:12px;color:var(--muted)}.inline{display:flex;gap:10px;align-items:center}.inline>*{flex:1}.check{display:flex;align-items:center;gap:7px;font-weight:400}.results{display:grid;gap:16px;align-content:start}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.stat{background:white;border:1px solid var(--line);padding:14px;border-radius:12px}.stat small{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:23px;margin:4px 0}.stat.best{background:#eef4ff;border-color:#b8d2f8}.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}.chart svg{width:100%;height:auto;display:block}.chart h3{font-size:15px;margin:0}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 0}.key::before{content:"";display:inline-block;background:var(--c);border-radius:9px;width:9px;height:9px;margin-right:5px}.message{display:none;background:#fff0db;border:1px solid #efcd9c;padding:12px;border-radius:8px;font-size:13px}.scroll{overflow:auto;max-height:300px}table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}th{color:var(--muted);position:sticky;top:0;background:white}td,th{padding:9px 7px;border-bottom:1px solid #e8edf3;white-space:nowrap}tr.win{background:#eef5ff;color:#1e57a1;font-weight:700}tr.invalid{color:#9aa4b1}.formula{font-family:ui-monospace,monospace;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f5f9;border-radius:8px;padding:12px}
+@media(max-width:850px){main{grid-template-columns:1fr}.charts{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}} 
+</style></head><body><header><div><div class="tag">COMPUTATIONAL SCIENCE / REGRESSION LAB</div><h1>回歸曲線實驗室</h1><p>從設計矩陣到預測：觀察模型複雜度、量測不確定度與泛化能力</p></div><div class="tiny" style="color:#bed1e8">PYTHON · NUMPY<br>本機運算 / Offline</div></header>
+<main><aside class="panel"><h2><span class="num">01</span>資料與不確定度</h2>
+<label>自變量維度</label><select id="dim"><option value="1">單變數 x → y</option><option value="2">雙變數 x₁、x₂ → y</option></select>
+<label class="check"><input id="sigma" type="checkbox" checked>提供每筆 y 的標準差 σ</label>
+<label>範例資料</label><select id="scenario"><option value="default">原始模擬資料</option></select><div class="inline"><button id="demo">載入範例</button><button id="clear">清空資料</button></div>
+<label id="format">x, y, σ</label><textarea id="data" spellcheck="false" placeholder="每列一筆資料，可貼上 Excel 數值"></textarea>
+<div class="tiny">逗號、空格或 Tab 分隔。標準差須大於零。示範資料是模擬值，並非實測。</div>
+<hr style="border:0;border-top:1px solid var(--line);margin:19px 0"><h2><span class="num">02</span>模型與擬合</h2>
+<label>模型</label><select id="model"><option value="poly">多項式（含交互項）</option><option value="sine">三角函數（固定頻率）</option><option value="exp">指數（估計非線性速率）</option></select>
+<div id="degreeBox"><label>多項式階數 <strong id="degLabel">3</strong></label><input type="range" id="degree" min="1" max="10" value="3"></div>
+<label class="check"><input id="weighted" type="checkbox" checked>加權最小平方法（1/σ²）</label><label>模型評估方式</label><select id="cv"><option value="0">固定訓練／驗證分割</option><option value="1">5-fold 交叉驗證</option></select>
+<div class="tiny">取消勾選時使用普通最小平方法。兩者使用同一組驗證資料。</div>
+<div class="inline"><div><label>驗證比例 (%)</label><input type="number" id="fraction" min="15" max="40" value="25"></div><div><label>隨機種子</label><input type="number" id="seed" min="0" value="42"></div></div>
+<button id="run" class="primary">計算與比較模型</button><div id="progress" class="tiny" style="margin-top:8px"></div></aside>
+<section class="results"><div id="message" class="message"></div><div class="stats"><div class="stat"><small>訓練資料</small><strong id="train">—</strong></div><div class="stat"><small>驗證資料</small><strong id="valid">—</strong></div><div class="stat"><small id="rmseLabel">驗證誤差</small><strong id="rmse">—</strong></div><div class="stat best"><small>候選模型最低驗證誤差</small><strong id="best" style="font-size:17px">—</strong><span id="bestVal" class="tiny"></span></div></div>
+<div class="panel chart"><h2><span class="num">03</span><span id="fitTitle">曲線與資料</span></h2><div id="legend" class="legend"></div><div id="fitChart"></div><div id="fitNote" class="tiny"></div></div>
+<div class="charts"><div class="panel chart"><h3>階數與誤差</h3><div class="legend"><span class="key" style="--c:#2671ca">訓練</span><span class="key" style="--c:#e28b25">驗證</span></div><div id="errorChart"></div><div id="cvNote" class="tiny">驗證誤差上升、訓練誤差降低時，可能有過擬合。</div></div><div class="panel chart"><h3>預測值 vs. 實測值</h3><div class="legend"><span class="key" style="--c:#2671ca">訓練</span><span class="key" style="--c:#e28b25">驗證</span></div><div id="prediction"></div><div class="tiny">越接近對角線，預測越準確。</div></div></div>
+<div class="panel"><h2><span class="num">04</span>候選模型比較</h2><div class="scroll"><table><thead><tr><th>模型</th><th>參數數</th><th id="rankTrain">訓練 RMSE</th><th id="rankValid">驗證 RMSE</th><th id="rankWeighted">驗證 WRMSE</th></tr></thead><tbody id="ranking"></tbody></table></div><p id="rankNote" class="tiny">排名依目前選擇的 RMSE / WRMSE。</p></div>
+<div class="panel"><h2><span class="num">05</span>數學模型 / 係數</h2><div id="formula" class="formula">尚未計算</div><p id="mathNote" class="tiny"></p></div>
+</section></main>
+<script>
+const $=id=>document.getElementById(id);const colors={blue:'#2671ca',orange:'#e28b25',purple:'#7255c6',grey:'#8291a6'};
+const fmt=v=>Number.isFinite(v)?(Math.abs(v)>=10000||Math.abs(v)>0&&Math.abs(v)<.001?v.toExponential(3):v.toFixed(3)):'—';
+async function post(path,data){let r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});let j=await r.json();if(!r.ok)throw Error(j.error||'計算失敗');return j}
+function updateFormat(){let dim=+$('dim').value,s=$('sigma').checked;$('format').textContent=(dim===1?'x, y':'x₁, x₂, y')+(s?', σ':'');$('weighted').disabled=!s;if(!s)$('weighted').checked=false}
+$('sigma').onchange=updateFormat;$('dim').onchange=()=>{updateFormat();updateExamples()};$('model').onchange=()=>{$('degreeBox').hidden=$('model').value!=='poly'};$('degree').oninput=()=>$('degLabel').textContent=$('degree').value;
+$('clear').onclick=()=>{$('data').value=''};
+function updateExamples(){let d=+$('dim').value;let values=d===1?[["default","多項式與過擬合"],["oscillation","週期震盪（正弦）"],["decay","指數衰減（濃度）"],["weighted_line","直線與高不確定度"]]:[["default","含交互項的二次曲面"],["double_exponential","雙變數指數曲面"]];$('scenario').replaceChildren();values.forEach(([v,label])=>{let o=document.createElement("option");o.value=v;o.textContent=label;$('scenario').append(o)})}
+async function loadDemo(){updateFormat();try{let j=await post('/api/demo',{dim:+$('dim').value,sigma:$('sigma').checked,scenario:$('scenario').value});$('data').value=j.data;await run()}catch(e){message(e.message)}}
+$('demo').onclick=loadDemo;$('run').onclick=run;
+function message(s){$('message').style.display=s?'block':'none';$('message').textContent=s}
+function svg(w,h,body){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" role="img">'+body+'</svg>'}
+function bounds(a){let lo=Math.min(...a),hi=Math.max(...a),span=hi-lo||1;return[lo-.07*span,hi+.07*span]}
+function plot(id,series,labels,options={}){
+ const w=600,h=options.h||285,l=65,r=19,t=20,b=42;
+ let xx=series.flatMap(p=>p.x),yy=series.flatMap(p=>p.y.flatMap((v,i)=>p.err?[v-p.err[i],v+p.err[i]]:[v]));
+ if(!xx.length){$(id).textContent='無足夠資料';return}
+ let [xmin,xmax]=bounds(xx),[ymin,ymax]=bounds(yy);
+ if(options.same){let min=Math.min(xmin,ymin),max=Math.max(xmax,ymax);xmin=ymin=min;xmax=ymax=max}
+ let X=x=>l+(x-xmin)/(xmax-xmin)*(w-l-r),Y=y=>h-b-(y-ymin)/(ymax-ymin)*(h-b-t),out='';
+ const line=(x1,y1,x2,y2,stroke,extra='')=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+stroke+'" '+extra+'/>';
+ for(let i=0;i<=5;i++){let x=xmin+(xmax-xmin)*i/5,y=ymin+(ymax-ymin)*i/5;
+ out+=line(X(x),t,X(x),h-b,'#e7edf4')+line(l,Y(y),w-r,Y(y),'#e7edf4');
+ out+='<text x="'+X(x)+'" y="'+(h-b+17)+'" text-anchor="middle" font-size="11" fill="#657589">'+fmt(x)+'</text><text x="'+(l-8)+'" y="'+(Y(y)+4)+'" text-anchor="end" font-size="11" fill="#657589">'+fmt(y)+'</text>'}
+ out+=line(l,t,l,h-b,'#9eadbd')+line(l,h-b,w-r,h-b,'#9eadbd');
+ if(options.same)out+=line(X(xmin),Y(xmin),X(xmax),Y(xmax),'#98a7b9','stroke-dasharray="5 4"');
+ for(let p of series){
+ if(p.line){out+='<polyline points="'+p.x.map((x,i)=>X(x)+','+Y(p.y[i])).join(' ')+'" fill="none" stroke="'+p.color+'" stroke-width="2.6" '+(p.dash?'stroke-dasharray="7 5"':'')+'/>'}
+ if(p.points){for(let i=0;i<p.x.length;i++){let x=X(p.x[i]),y=Y(p.y[i]);
+ if(p.err){let lo=Y(p.y[i]-p.err[i]),hi=Y(p.y[i]+p.err[i]);out+=line(x,lo,x,hi,p.color,'opacity=".48"')+line(x-4,lo,x+4,lo,p.color,'opacity=".48"')+line(x-4,hi,x+4,hi,p.color,'opacity=".48"')}
+ out+=p.diamond?'<path d="M '+x+' '+(y-5)+' L '+(x+5)+' '+y+' L '+x+' '+(y+5)+' L '+(x-5)+' '+y+' Z" fill="'+p.color+'"/>':'<circle cx="'+x+'" cy="'+y+'" r="3.8" fill="'+p.color+'" stroke="white" stroke-width="1"/>'}}}
+ out+='<text x="'+((l+w-r)/2)+'" y="'+(h-6)+'" text-anchor="middle" font-size="12" fill="#4b5d73">'+labels[0]+'</text><text x="16" y="'+(h/2)+'" transform="rotate(-90 16 '+h/2+')" text-anchor="middle" font-size="12" fill="#4b5d73">'+labels[1]+'</text>';
+ $(id).innerHTML=svg(w,h,out)
+}
+function heatmap(R){const S=R.selected.surface,w=600,h=345,l=55,t=22,ww=465,hh=275;
+ const nx=S.x.length,ny=S.y.length,min=Math.min(...S.z.flat(),...R.y),max=Math.max(...S.z.flat(),...R.y);
+ const hue=v=>{let f=(v-min)/(max-min||1);return 'hsl('+(240-220*Math.max(0,Math.min(1,f)))+' 75% 58%)'};
+ let X=x=>l+(x-S.x[0])/(S.x[nx-1]-S.x[0])*ww,Y=y=>t+hh-(y-S.y[0])/(S.y[ny-1]-S.y[0])*hh,out='';
+ for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){let y=Y(S.y[j+1]);let v=(S.z[j][i]+S.z[j+1][i+1])/2;out+='<rect x="'+X(S.x[i])+'" y="'+y+'" width="'+(ww/(nx-1)+.5)+'" height="'+(hh/(ny-1)+.5)+'" fill="'+hue(v)+'"/>'}
+ let vset=new Set(R.valid);R.x.forEach((p,i)=>{let x=X(p[0]),y=Y(p[1]);out+='<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+hue(R.y[i])+'" stroke="'+(vset.has(i)?'#ffdc85':'white')+'" stroke-width="2"><title>實測 y='+fmt(R.y[i])+'</title></circle>'})
+ for(let i=0;i<=4;i++){let a=S.x[0]+(S.x[nx-1]-S.x[0])*i/4,b=S.y[0]+(S.y[ny-1]-S.y[0])*i/4;out+='<text x="'+X(a)+'" y="'+(t+hh+17)+'" text-anchor="middle" font-size="11">'+fmt(a)+'</text><text x="'+(l-7)+'" y="'+(Y(b)+4)+'" text-anchor="end" font-size="11">'+fmt(b)+'</text>'}
+ for(let i=0;i<100;i++){let v=min+(max-min)*i/99;out+='<rect x="540" y="'+(t+hh-(i+1)*hh/100)+'" width="13" height="'+(hh/100+.5)+'" fill="'+hue(v)+'"/>'}
+ out+='<text x="558" y="'+(t+9)+'" font-size="10">'+fmt(max)+'</text><text x="558" y="'+(t+hh)+'" font-size="10">'+fmt(min)+'</text><text x="288" y="333" text-anchor="middle" font-size="12">x₁</text><text x="12" y="170" font-size="12">x₂</text>';
+ $('fitChart').innerHTML=svg(w,h,out)
+}
+function render(R){
+ $('train').textContent=R.train.length;$('valid').textContent=R.valid.length;
+ $('best').textContent=R.winner.name;$('bestVal').textContent=(R.cv?'5-fold ':'')+R.metric.toUpperCase()+' '+fmt(R.winner[R.rank_key][R.metric]);$('rmseLabel').textContent='所選模型固定分割 '+R.metric.toUpperCase();$('rmse').textContent=R.selected?fmt(R.selected.valid[R.metric]):'—';
+ let rankKey=R.rank_key,trainKey=R.cv?"cv_train":"train";let rows=R.results.slice().sort((a,b)=>((a[rankKey]||{})[R.metric]??Infinity)-((b[rankKey]||{})[R.metric]??Infinity)); $("rankTrain").textContent=R.cv?"合併訓練 RMSE":"訓練 RMSE";$("rankValid").textContent=R.cv?"折外 RMSE":"驗證 RMSE";$("rankWeighted").textContent=R.cv?"折外 WRMSE":"驗證 WRMSE";$("rankNote").textContent=R.cv?"五折模式：各模型使用同一組五折，折外誤差以未參與各折訓練的預測合併計算。主圖仍是固定分割的示範，未提供獨立測試集。":"所有候選模型共用同一驗證集，排名不代表普遍最佳。未提供獨立測試集。";
+ $('ranking').replaceChildren();for(let row of rows){let tr=document.createElement('tr');tr.className=(row.error||row.cv_error)?'invalid':row.name===R.winner.name?'win':'';let vals=(row.error||row.cv_error)?[row.name,'—','—','—',row.error||row.cv_error]:[row.name,row.params,fmt(row[trainKey].rmse),fmt(row[rankKey].rmse),fmt(row[rankKey].wrmse)];for(let v of vals){let td=document.createElement('td');td.textContent=v;tr.append(td)}$('ranking').append(tr)}
+ let p=R.results.filter(r=>r.model==='poly'&&r[rankKey]);plot('errorChart',[{x:p.map(r=>r.degree),y:p.map(r=>r[trainKey][R.metric]),color:colors.blue,line:true,points:true},{x:p.map(r=>r.degree),y:p.map(r=>r[rankKey][R.metric]),color:colors.orange,line:true,points:true}],['多項式階數',R.metric.toUpperCase()]);$("cvNote").textContent=R.cv?"五折合併誤差：藍線為各折訓練點，橘線為全部折外預測。":"固定分割：驗證誤差上升、訓練誤差降低時，可能有過擬合。";
+ let S=R.selected;if(!S){$('fitChart').textContent=R.error;$('prediction').textContent='模型未擬合';$('formula').textContent='—';$('fitNote').textContent='';$('mathNote').textContent='';$('legend').innerHTML='';return}
+ let groups=[R.train,R.valid].map((ind,i)=>({x:ind.map(j=>R.x[j][0]),y:ind.map(j=>R.y[j]),err:R.sigma?ind.map(j=>R.sigma[j]):null,color:i?colors.orange:colors.blue,diamond:!!i,points:true}));
+ if(S.curve){$('fitTitle').textContent=R.cv?'曲線（固定分割示範）':'曲線、訓練與驗證點';let curves=[{...S.curve,color:colors.purple,line:true}];if(S.alternate)curves.unshift({x:S.curve.x,y:S.alternate,color:colors.grey,line:true,dash:true});
+ plot('fitChart',[...curves,...groups],['x','y'],{h:320});
+ $('legend').innerHTML='<span class="key" style="--c:#2671ca">訓練點（±σ）</span><span class="key" style="--c:#e28b25">驗證點（±σ）</span><span class="key" style="--c:#7255c6">目前擬合</span>'+(S.alternate?'<span class="key" style="--c:#8291a6">另一種權重設定（虛線）</span>':'');
+ $('fitNote').textContent='紫線僅使用訓練資料。'+(R.sigma?'較大誤差棒代表較不精確的量測。':'無輸入標準差，所有資料等權。');
+ }else{$('fitTitle').textContent='雙變數回歸曲面（俯視熱圖）';heatmap(R);$('legend').innerHTML='<span>顏色：預測 y；點色：實測 y；白框：訓練；黃框：驗證</span>';$('fitNote').textContent='平面上的每個位置是 (x₁, x₂)，背景顏色表示模型預測值。'}
+ plot('prediction',[R.train,R.valid].map((ind,i)=>({x:ind.map(j=>R.y[j]),y:ind.map(j=>S.pred[j]),color:i?colors.orange:colors.blue,diamond:!!i,points:true})),['實測 y','預測 y'],{same:true});
+ let equations=S.model==='poly'?S.beta.map((v,i)=>fmt(v)+' × '+(S.powers[i].map((p,j)=>p?'z'+(j+1)+'^'+p:'').filter(Boolean).join(' · ')||'1')).join('\n+ '):S.model==='exp'?fmt(S.beta[0])+' + '+fmt(S.beta[1])+' × exp('+S.rates.map((v,i)=>fmt(v)+' z'+(i+1)).join(' + ')+')':'係數順序：常數、各維 sin(πz)、cos(πz)\nβ = '+S.beta.map(fmt).join(', ');
+ $('formula').textContent='ŷ = '+equations+'\n\n'+S.center.map((mu,i)=>'z'+(i+1)+' = (x'+(i+1)+' − '+fmt(mu)+') / '+fmt(S.scale[i])).join('\n');
+ $('mathNote').textContent='參數數：'+S.params+'；設計矩陣條件數：'+fmt(S.condition)+(S.reduced_chi2!==null?'；訓練 reduced χ² = '+fmt(S.reduced_chi2):'')+(S.condition>1e7?'。警告：矩陣病態，係數可能不穩定。':'。')+(S.model==='exp'?' 指數速率使用有限範圍搜尋，不保證全域最優。':'');
+}
+async function run(){if($('run').disabled)return;message('');$('run').disabled=true;$('progress').textContent='計算相同訓練／驗證分割的全部候選模型…';try{let R=await post('/api/fit',{data:$('data').value,dim:+$('dim').value,sigma:$('sigma').checked,weighted:$('weighted').checked,model:$('model').value,degree:+$('degree').value,seed:+$('seed').value,cv:$("cv").value==="1",fraction:+$('fraction').value/100});render(R);if(R.error)message(R.error);$('progress').textContent='已完成';}catch(e){message(e.message);$('progress').textContent='請修正後重新計算'}finally{$('run').disabled=false}}
+updateExamples();loadDemo();
+</script></body></html>
